@@ -1,15 +1,20 @@
 <?php
 
 $conn = new mysqli(
-"localhost",
-"root",
-"",
-"school_attendance"
+    getenv("MYSQLHOST"),
+    getenv("MYSQLUSER"),
+    getenv("MYSQLPASSWORD"),
+    getenv("MYSQLDATABASE"),
+    (int)getenv("MYSQLPORT")
 );
 
 if($conn->connect_error)
 {
-die("Connection Failed");
+    die(
+        "Database Connection Failed: "
+        .
+        $conn->connect_error
+    );
 }
 
 ?>
