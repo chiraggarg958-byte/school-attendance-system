@@ -13,71 +13,25 @@ if(isset($_FILES["excel"]))
 
 $file=$_FILES["excel"]["tmp_name"];
 
-$spreadsheet=
-IOFactory::load($file);
-
-$rows=
-$spreadsheet
+$data=
+IOFactory::load($file)
 ->getActiveSheet()
 ->toArray();
 
-foreach($rows as $i=>$row)
+$added=[];
+
+foreach($data as $row)
 {
 
-if($i<2)
-continue;
-
-/*
-
-Adjust columns if required
-
-*/
-
-$usn=
-trim(
-$row[0]
-?? ''
-);
-
 $name=
-trim(
-$row[1]
-?? ''
-);
+trim($row[1]??'');
 
-$total=
-is_numeric(
-$row[4]
-)
-?
-$row[4]
-:
-0;
+/* skip empty */
 
-$attended=
-is_numeric(
-$row[5]
-)
-?
-$row[5]
-:
-0;
-
-$percent=
-is_numeric(
-$row[6]
-)
-?
-$row[6]
-:
-0;
-
-/* Skip invalid rows */
-
-if(
-empty($name)
-)
+if(empty($name))
 continue;
+
+/* skip headings */
 
 if(
 strtolower($name)
@@ -85,118 +39,51 @@ strtolower($name)
 )
 continue;
 
+/* skip subject rows */
+
+if(
+strtolower($name)
+=="subject code"
+)
+continue;
+
+/* skip subject codes */
+
 if(
 preg_match(
-'/^(BCS|BBOC|BUHK)/',
+'/^(BCS|BBOC|BUHK)/i',
 $name
 )
 )
 continue;
 
-/* Avoid duplicates */
+/* remove duplicates */
 
-$exists=
-$conn
-->query(
-
-"
-
-SELECT *
-
-FROM students
-
-WHERE usn='$usn'
-
-"
-
-);
+$key=
+strtolower($name);
 
 if(
-$exists->num_rows
->0
+isset($added[$key])
 )
 continue;
 
-/* Insert */
+$added[$key]=true;
 
-$conn
-->query(
+$conn->query(
 
 "
 
 INSERT INTO students(
 
-usn,
 name,
-section,
-age,
-parent_contact,
-total_classes,
-attended_classes,
-attendance_percent
+age
 
 )
 
 VALUES(
-
-'$usn',
 
 '$name',
-
-'IV L',
-
-20,
-
-'NA',
-
-$total,
-
-$attended,
-
-$percent
-
-)
-
-"
-
-);
-
-/* Risk */
-
-if($percent<75)
-
-$risk="HIGH";
-
-elseif($percent<90)
-
-$risk="MEDIUM";
-
-else
-
-$risk="LOW";
-
-$conn
-->query(
-
-"
-
-INSERT INTO dropout_risk(
-
-student_id,
-
-attendance_percentage,
-
-risk_level
-
-)
-
-VALUES(
-
-LAST_INSERT_ID(),
-
-$percent,
-
-'$risk'
+20
 
 )
 
@@ -208,10 +95,9 @@ $count++;
 
 }
 
-echo "
+echo
 
-<div
-style='padding:60px'>
+"
 
 <h1>
 
@@ -225,11 +111,9 @@ Students
 
 <a href='students.php'>
 
-Open Dashboard
+Open Students
 
 </a>
-
-</div>
 
 ";
 
